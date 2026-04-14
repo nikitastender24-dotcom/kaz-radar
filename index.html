@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>radar kz</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{
+            font-family:system-ui,monospace;
+            background:#fff;
+            color:#111;
+            padding:16px;
+            max-width:1000px;
+            margin:0 auto;
+        }
+        .top{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            margin-bottom:24px;
+            border-bottom:2px solid #000;
+            padding-bottom:12px;
+        }
+        h1{font-size:20px;font-weight:400;letter-spacing:-0.5px}
+        .date-box{
+            display:flex;
+            align-items:center;
+            gap:4px;
+            border:1.5px solid #000;
+            padding:4px 8px;
+        }
+        .date-box a{
+            text-decoration:none;
+            color:#000;
+            padding:4px 8px;
+            font-weight:600;
+        }
+        .date-box input{
+            border:none;
+            background:transparent;
+            font-family:monospace;
+            font-size:14px;
+            outline:none;
+            padding:4px;
+        }
+        .disabled{opacity:0.3;pointer-events:none}
+        
+        /* карточки */
+        .grid{
+            display:grid;
+            grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+            gap:1px;
+            background:#000;
+            border:1px solid #000;
+        }
+        .card{
+            background:#fff;
+            padding:16px;
+            cursor:pointer;
+            transition:background 0.1s;
+        }
+        .card:hover{background:#f5f5f5}
+        .card-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:12px;
+        }
+        .name{
+            font-size:18px;
+            text-transform:capitalize;
+        }
+        .meta{
+            display:flex;
+            gap:8px;
+            font-size:12px;
+            font-family:monospace;
+        }
+        .count{
+            border:1px solid #000;
+            padding:2px 6px;
+        }
+        .status{
+            width:8px;
+            height:8px;
+            border-radius:50%;
+            background:#ccc;
+            margin-top:4px;
+        }
+        .status.on{background:#000}
+        
+        .img-box{
+            aspect-ratio:4/3;
+            background:#eee;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            border:1px solid #ccc;
+            margin-bottom:8px;
+        }
+        .img-box img{
+            width:100%;
+            height:100%;
+            object-fit:cover;
+        }
+        .no-data{
+            color:#888;
+            font-family:monospace;
+        }
+        .foot{
+            display:flex;
+            justify-content:space-between;
+            font-family:monospace;
+            font-size:13px;
+            border-top:1px dotted #000;
+            padding-top:8px;
+            margin-top:4px;
+        }
+        
+        /* модалка */
+        .modal{
+            position:fixed;
+            inset:0;
+            background:#fff;
+            display:none;
+            flex-direction:column;
+            padding:20px;
+            z-index:100;
+        }
+        .modal.active{display:flex}
+        .modal-top{
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            padding-bottom:16px;
+            border-bottom:2px solid #000;
+            margin-bottom:16px;
+        }
+        .modal-top h2{font-size:20px;font-weight:400;text-transform:capitalize}
+        .close{
+            background:none;
+            border:1.5px solid #000;
+            width:40px;
+            height:40px;
+            font-size:24px;
+            cursor:pointer;
+        }
+        .timeline{
+            display:flex;
+            align-items:center;
+            gap:12px;
+            margin-bottom:20px;
+        }
+        .bar{
+            flex:1;
+            height:2px;
+            background:#ccc;
+            position:relative;
+        }
+        .fill{
+            height:2px;
+            background:#000;
+            width:0%;
+        }
+        .time-tag{
+            font-family:monospace;
+            font-size:14px;
+            min-width:55px;
+        }
+        .modal-img{
+            flex:1;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            min-height:0;
+        }
+        .modal-img img{
+            max-width:100%;
+            max-height:70vh;
+            object-fit:contain;
+            border:1px solid #ccc;
+        }
+        .controls{
+            display:flex;
+            gap:8px;
+            justify-content:center;
+            padding-top:24px;
+        }
+        .btn{
+            background:#fff;
+            border:1.5px solid #000;
+            padding:10px 24px;
+            font-family:monospace;
+            font-size:14px;
+            cursor:pointer;
+        }
+        .btn:hover{background:#000;color:#fff}
+        
+        @media(max-width:600px){
+            .top{flex-direction:column;gap:12px;align-items:start}
+        }
+    </style>
+</head>
+<body>
+
+<div class="top">
+    <h1>// dmrl</h1>
+    <div class="date-box">
+        <a href="?date=2026-04-13">←</a>
+        <input type="date" id="dateInput" value="2026-04-14" max="2026-04-14" onchange="goDate(this.value)">
+        <span class="disabled">→</span>
+    </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="modal" id="modal" onclick="closeModal(event)">
+    <div class="modal-top">
+        <h2 id="modalTitle">balhash</h2>
+        <button class="close" onclick="closeModal()">&times;</button>
+    </div>
+    
+    <div class="timeline">
+        <span class="time-tag" id="timeNow">04:50</span>
+        <div class="bar">
+            <div class="fill" id="progressFill" style="width:100%"></div>
+        </div>
+        <span class="time-tag" id="totalFrames">57</span>
+    </div>
+    
+    <div class="modal-img">
+        <img id="modalImg" src="" alt="">
+    </div>
+    
+    <div class="controls">
+        <button class="btn" onclick="prev()">[ prev ]</button>
+        <button class="btn" onclick="next()">[ next ]</button>
+    </div>
+</div>
+
+<script>
+const DATA = {"torgai":{"has_data":false,"count":0},"balhash":{"has_data":true,"count":57,"base_url":"https://www.kazhydromet.kz/vc/radar_viewer/images/balhash_png/2026/04/14/","files":["00_00_00_000000000_default.png","00_05_00_000000000_default.png","00_10_00_000000000_default.png","00_15_00_000000000_default.png","00_20_00_000000000_default.png","00_25_00_000000000_default.png","00_30_00_000000000_default.png","00_35_00_000000000_default.png","00_40_00_000000000_default.png","00_45_00_000000000_default.png","00_50_00_000000000_default.png","00_55_00_000000000_default.png","01_00_00_000000000_default.png","01_05_00_000000000_default.png","01_10_00_000000000_default.png","01_15_00_000000000_default.png","01_20_00_000000000_default.png","01_25_00_000000000_default.png","01_30_00_000000000_default.png","01_40_00_000000000_default.png","01_45_00_000000000_default.png","01_50_00_000000000_default.png","01_55_00_000000000_default.png","02_00_00_000000000_default.png","02_05_00_000000000_default.png","02_10_00_000000000_default.png","02_15_00_000000000_default.png","02_20_00_000000000_default.png","02_25_00_000000000_default.png","02_30_00_000000000_default.png","02_35_00_000000000_default.png","02_40_00_000000000_default.png","02_45_00_000000000_default.png","02_55_00_000000000_default.png","03_00_00_000000000_default.png","03_05_00_000000000_default.png","03_10_00_000000000_default.png","03_15_00_000000000_default.png","03_20_00_000000000_default.png","03_25_00_000000000_default.png","03_30_00_000000000_default.png","03_35_00_000000000_default.png","03_40_00_000000000_default.png","03_45_00_000000000_default.png","03_50_00_000000000_default.png","03_55_00_000000000_default.png","04_00_00_000000000_default.png","04_05_00_000000000_default.png","04_10_00_000000000_default.png","04_15_00_000000000_default.png","04_20_00_000000000_default.png","04_25_00_000000000_default.png","04_30_00_000000000_default.png","04_35_00_000000000_default.png","04_40_00_000000000_default.png","04_45_00_000000000_default.png","04_50_00_000000000_default.png"],"last_image":"04_50_00_000000000_default.png","last_image_full_url":"https://www.kazhydromet.kz/vc/radar_viewer/images/balhash_png/2026/04/14/04_50_00_000000000_default.png"},"taldykorgan":{"has_data":true,"count":59,"base_url":"https://www.kazhydromet.kz/vc/radar_viewer/images/taldykorgan_png/2026/04/14/","files":["00_00_00_000000000_default.png","00_05_00_000000000_default.png","00_10_00_000000000_default.png","00_15_00_000000000_default.png","00_20_00_000000000_default.png","00_25_00_000000000_default.png","00_30_00_000000000_default.png","00_35_00_000000000_default.png","00_40_00_000000000_default.png","00_45_00_000000000_default.png","00_50_00_000000000_default.png","00_55_00_000000000_default.png","01_00_00_000000000_default.png","01_05_00_000000000_default.png","01_10_00_000000000_default.png","01_15_00_000000000_default.png","01_20_00_000000000_default.png","01_25_00_000000000_default.png","01_30_00_000000000_default.png","01_35_00_000000000_default.png","01_40_00_000000000_default.png","01_45_00_000000000_default.png","01_50_00_000000000_default.png","01_55_00_000000000_default.png","02_00_00_000000000_default.png","02_05_00_000000000_default.png","02_10_00_000000000_default.png","02_15_00_000000000_default.png","02_20_00_000000000_default.png","02_25_00_000000000_default.png","02_30_00_000000000_default.png","02_35_00_000000000_default.png","02_40_00_000000000_default.png","02_45_00_000000000_default.png","02_50_00_000000000_default.png","02_55_00_000000000_default.png","03_00_00_000000000_default.png","03_05_00_000000000_default.png","03_10_00_000000000_default.png","03_15_00_000000000_default.png","03_20_00_000000000_default.png","03_25_00_000000000_default.png","03_30_00_000000000_default.png","03_35_00_000000000_default.png","03_40_00_000000000_default.png","03_45_00_000000000_default.png","03_50_00_000000000_default.png","03_55_00_000000000_default.png","04_00_00_000000000_default.png","04_05_00_000000000_default.png","04_10_00_000000000_default.png","04_15_00_000000000_default.png","04_20_00_000000000_default.png","04_25_00_000000000_default.png","04_30_00_000000000_default.png","04_35_00_000000000_default.png","04_40_00_000000000_default.png","04_45_00_000000000_default.png","04_50_00_000000000_default.png"],"last_image":"04_50_00_000000000_default.png","last_image_full_url":"https://www.kazhydromet.kz/vc/radar_viewer/images/taldykorgan_png/2026/04/14/04_50_00_000000000_default.png"}};
+
+let curRadar = 'balhash';
+let curIdx = 0;
+const modal = document.getElementById('modal');
+const modalImg = document.getElementById('modalImg');
+const modalTitle = document.getElementById('modalTitle');
+const timeNow = document.getElementById('timeNow');
+const totalFrames = document.getElementById('totalFrames');
+const fill = document.getElementById('progressFill');
+
+function render(){
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    Object.entries(DATA).forEach(([name, d]) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.onclick = () => openModal(name);
+        const has = d.has_data;
+        const lastTime = has ? d.last_image.split('_').slice(0,2).join(':') : '--:--';
+        card.innerHTML = `
+            <div class="card-head">
+                <span class="name">${name}</span>
+                <div class="meta">
+                    ${has ? `<span class="count">${d.count}</span>` : ''}
+                    <span class="status ${has ? 'on' : ''}"></span>
+                </div>
+            </div>
+            <div class="img-box">
+                ${has ? `<img src="${d.last_image_full_url}" alt="">` : '<span class="no-data">no data</span>'}
+            </div>
+            <div class="foot">
+                <span>utc</span>
+                <span>${lastTime}</span>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function openModal(name){
+    const d = DATA[name];
+    if(!d.has_data) return;
+    curRadar = name;
+    curIdx = d.files.length - 1;
+    modal.classList.add('active');
+    updateModal();
+}
+
+function updateModal(){
+    const d = DATA[curRadar];
+    const file = d.files[curIdx];
+    const timeStr = file.split('_').slice(0,2).join(':');
+    modalImg.src = d.base_url + file;
+    modalTitle.textContent = curRadar;
+    timeNow.textContent = timeStr;
+    totalFrames.textContent = d.count;
+    fill.style.width = ((curIdx+1)/d.files.length)*100 + '%';
+}
+
+function closeModal(e){
+    if(!e || e.target === modal || e.target.classList.contains('close')){
+        modal.classList.remove('active');
+    }
+}
+
+function prev(){
+    const d = DATA[curRadar];
+    if(curIdx > 0){ curIdx--; updateModal(); }
+}
+function next(){
+    const d = DATA[curRadar];
+    if(curIdx < d.files.length-1){ curIdx++; updateModal(); }
+}
+function goDate(v){ window.location.href='?date='+v; }
+
+document.addEventListener('keydown', e => {
+    if(!modal.classList.contains('active')) return;
+    if(e.key === 'ArrowLeft'){ prev(); e.preventDefault(); }
+    if(e.key === 'ArrowRight'){ next(); e.preventDefault(); }
+    if(e.key === 'Escape'){ closeModal(); }
+});
+
+render();
+</script>
+</body>
+</html>
